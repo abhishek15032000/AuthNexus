@@ -7,4 +7,5 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
     res.status(status || HttpCodes.INTERNAL_SERVER_ERROR).json({
         message: message || "Internal Server Error"
     });
+    return;
 };  

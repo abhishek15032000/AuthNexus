@@ -15,6 +15,13 @@ const swaggerOptions: swaggerJSDoc.Options = {
       },
     ],
     components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+      },
       schemas: {
         SignupRequest: {
           type: "object",
@@ -57,6 +64,36 @@ const swaggerOptions: swaggerJSDoc.Options = {
             message: {
               type: "string",
               example: "Error message details",
+            },
+          },
+        },
+        UserListResponse: {
+          type: "object",
+          properties: {
+            message: {
+              type: "string",
+              example: "Users listed successfully",
+            },
+            users: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: {
+                    type: "string",
+                    example: "clxyz1234567890",
+                  },
+                  name: {
+                    type: "string",
+                    example: "John Doe",
+                  },
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "[EMAIL_ADDRESS]",
+                  },
+                },
+              },
             },
           },
         },

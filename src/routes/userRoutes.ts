@@ -1,6 +1,8 @@
 import Router from "express";
-import { registerSchema, signup } from "../controller/userController.js";
+import { registerSchema, signup, listUsers } from "../controller/userController.js";
 import { validate } from "../middleware/validate.js";
+import { type AppDependencies } from "../types/dependencies.js";
+
 const router = Router();
 
 /**
@@ -17,7 +19,7 @@ const router = Router();
  *             $ref: '#/components/schemas/SignupRequest'
  *     responses:
  *       201:
- *         description: User created successfully
+ *         description: User created successfully and cookies are set in the browser and access token is send back for the further requests
  *         content:
  *           application/json:
  *             schema:
@@ -35,6 +37,41 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post("/signup", validate(registerSchema),signup);
 
-export default router;
+/**
+ * @swagger
+ * /api/v1/user/list/users:
+ *   get:
+ *     summary: List all users
+ *     tags: [User]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/UserListResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+export const createUserRoutes = (deps: AppDependencies) => {
+    const router = Router();
+    router.post("/signup", validate(registerSchema), async (req, res) => await signup(req, res, deps))
+    router.get("/list/users", deps.authenticationService.authenticate, async (req, res) => await listUsers(req, res, deps))
+    return router;
+}
+// router.post("/signup", validate(registerSchema),signup);
+
+// export default router;
