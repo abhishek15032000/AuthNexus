@@ -2,7 +2,7 @@ import { prisma } from "../config/dbconfig.js";
 import { type Request, type Response } from "express";
 import { z } from "zod";
 import { HttpCodes } from "../utility/statusCodes.js";
-import { hashPassword } from "../utility/hashPassword.js";
+import { comparePassword, hashPassword } from "../utility/hashPassword.js";
 import { generateJWT, generateRefreshToken } from "../utility/jwtToken.js";
 import { deviceId } from "../utility/generateSessionId.js";
 import type { AppDependencies } from "../types/dependencies.js";
@@ -12,6 +12,15 @@ export const registerSchema = z.object({
   email: z.email(),
   password: z.string().min(8),
 });
+
+export const loginSchema = z.object({
+  email: z.email(),
+  password: z.string().min(8),
+});
+
+export interface RequestWithUser extends Request {
+  user?: { id: string };
+}
 
 export const signup = async (req: Request, res: Response, deps: AppDependencies): Promise<void> => {
     try {
@@ -39,15 +48,15 @@ export const signup = async (req: Request, res: Response, deps: AppDependencies)
         },
       });
       const deviceToken = deviceId();
-      // create session
-      const sessionId = await deps.sessionService.createSession(user.id, deviceToken);
-      // create user session
-      await deps.userServiceSession.createUserSession(user.id, sessionId);
+      // create session using the unified flow to ensure consistent TTLs and Scores
+      const result = await deps.checkDeviceService.checkValidDeviceSession(deviceToken, user.id, deps);
+      const { sessionId } = result;
       // create jwt token
       const jwtToken = generateJWT(user.id, sessionId);
       // create refresh token
       const refreshToken = generateRefreshToken(user.id, sessionId);
       // set cookies
+      res.setHeader("Cache-Control", "no-store"); 
       res.cookie("deviceToken", deviceToken, { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true });
       res.cookie("refreshToken", refreshToken, { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true });
       res.status(HttpCodes.CREATED).json({success: true, message: "User created successfully", user: user.id, accessToken: jwtToken});
@@ -71,6 +80,39 @@ export const listUsers = async (req: Request, res: Response, deps:AppDependencie
       return;
     } catch (error) {
         console.error("List users error:", error);
+        throw {message: "Internal server error", status: HttpCodes.INTERNAL_SERVER_ERROR}
+    }
+}
+
+export const login = async (req: Request, res: Response, deps: AppDependencies): Promise<void> => {
+    try {
+      const { email, password } = req.body as { email: string, password: string };
+      const user = await deps.prisma.user.findUnique({
+        where: {
+          email
+        }
+      });
+      if (!user) {
+        throw {message: "User not found", status: HttpCodes.NOT_FOUND};
+      }
+      const isPasswordValid = await comparePassword(password, user.passwordHash);
+      if (!isPasswordValid) {
+        throw {message: "Invalid password", status: HttpCodes.UNAUTHORIZED};
+      }
+      const device_token = req.cookies.deviceToken || deviceId()
+      const result = await deps.checkDeviceService.checkValidDeviceSession(device_token, user.id, deps);
+      const {sessionId } = result;
+        // create jwt token
+      const jwtToken = generateJWT(user.id, sessionId);
+      // create refresh token
+      const refreshToken = generateRefreshToken(user.id, sessionId);
+      res.setHeader("Cache-Control", "no-store"); 
+      res.cookie("deviceToken", device_token, { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true });
+      res.cookie("refreshToken", refreshToken, { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true });
+      res.status(HttpCodes.CREATED).json({success: true, message: "User logged in successfully", user: user.id, accessToken: jwtToken});
+      return;
+    } catch (error) {
+        console.error("Login error:", error);
         throw {message: "Internal server error", status: HttpCodes.INTERNAL_SERVER_ERROR}
     }
 }

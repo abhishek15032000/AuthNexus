@@ -8,14 +8,18 @@ import { HttpCodes } from "./utility/statusCodes.js";
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./config/swagger.js";
 import {redis} from "./config/redis.js"
-import { userServiceSession } from "./services/userSession.service.js";
 import { createSessionService } from "./services/session.service.js";
 import { authenticationService } from "./services/authentication.service.js";
+import cookieParser from "cookie-parser";
+import { createDeviceSessionService } from "./services/deviceSession.service.js";
+import { activeDevicesSession } from "./services/activeDevices.service.js";
+import { checkForDevice } from "./services/checkfordevice.service.js";
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
+app.use(cookieParser());
 
 const connectDb = async () : Promise<void> => {
     try {
@@ -27,12 +31,25 @@ const connectDb = async () : Promise<void> => {
 };
 
 connectDb();
-const sessionStoredInRedis = createSessionService(redis)
-const userStoredInRedis= userServiceSession(redis)
-const authentication = authenticationService(redis)
 
+const sessionStoredInRedis = createSessionService(redis)
+// const userStoredInRedis= userServiceSession(redis)
+const authentication = authenticationService(redis)
+const deviceStoredInRedis = createDeviceSessionService(redis)
+const activeDevicesStoredInRedis = activeDevicesSession(redis)
+const checkDeviceService = checkForDevice(redis)
+app.get("/", (req: Request, res: Response) => {
+    res.redirect(302, "/api/v1/docs");
+})
 app.use("/api/v1/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-app.use("/api/v1/user",createUserRoutes({sessionService: sessionStoredInRedis, userServiceSession: userStoredInRedis, authenticationService: authentication, prisma: prisma}));
+app.use("/api/v1/user",createUserRoutes({
+    sessionService: sessionStoredInRedis, 
+    authenticationService: authentication, 
+    deviceService: deviceStoredInRedis,
+    activeDeviceService: activeDevicesStoredInRedis,
+    checkDeviceService: checkDeviceService,
+    prisma: prisma
+}));
 app.use(errorHandler)
 
 app.listen(3000, () => {

@@ -97,6 +97,45 @@ const swaggerOptions: swaggerJSDoc.Options = {
             },
           },
         },
+        LoginRequest: {
+          type: "object",
+          required: ["email", "password"],
+          properties: {
+            email: {
+              type: "string",
+              format: "email",
+              example: "john@example.com",
+            },
+            password: {
+              type: "string",
+              minLength: 8,
+              example: "securePass123",
+            },
+          },
+        },
+        LoginResponse: {
+          type: "object",
+          properties: {
+            success: {
+              type: "boolean",
+              example: true,
+            },
+            message: {
+              type: "string",
+              example: "User logged in successfully",
+            },
+            user: {
+              type: "string",
+              description: "User ID",
+              example: "clxyz1234567890",
+            },
+            accessToken: {
+              type: "string",
+              description: "Access token",
+              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+            },
+          },
+        },
       },
     },
   },
