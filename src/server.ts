@@ -14,6 +14,7 @@ import cookieParser from "cookie-parser";
 import { createDeviceSessionService } from "./services/deviceSession.service.js";
 import { activeDevicesSession } from "./services/activeDevices.service.js";
 import { checkForDevice } from "./services/checkfordevice.service.js";
+import { logoutServiceSession } from "./services/logout.service.js";
 
 const app = express();
 app.use(cors());
@@ -38,6 +39,8 @@ const authentication = authenticationService(redis)
 const deviceStoredInRedis = createDeviceSessionService(redis)
 const activeDevicesStoredInRedis = activeDevicesSession(redis)
 const checkDeviceService = checkForDevice(redis)
+const logoutService = logoutServiceSession(redis)
+
 app.get("/", (req: Request, res: Response) => {
     res.redirect(302, "/api/v1/docs");
 })
@@ -48,6 +51,7 @@ app.use("/api/v1/user",createUserRoutes({
     deviceService: deviceStoredInRedis,
     activeDeviceService: activeDevicesStoredInRedis,
     checkDeviceService: checkDeviceService,
+    logoutService: logoutService,
     prisma: prisma
 }));
 app.use(errorHandler)

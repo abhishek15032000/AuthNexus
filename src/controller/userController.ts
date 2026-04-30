@@ -116,3 +116,22 @@ export const login = async (req: Request, res: Response, deps: AppDependencies):
         throw {message: "Internal server error", status: HttpCodes.INTERNAL_SERVER_ERROR}
     }
 }
+
+export const logout = async (req: Request, res: Response, deps: AppDependencies): Promise<void> => {
+    try {
+      const deviceToken = req.cookies.deviceToken;
+      const userId = req.body.userId;
+      const accessToken = req.body.accessToken;
+      if(!deviceToken || !userId || !accessToken) {
+        throw {message: "Device token or user id or access token not found", status: HttpCodes.BAD_REQUEST};
+      }
+      await deps.logoutService.logout(deviceToken, userId, accessToken, deps);
+      res.clearCookie("refreshToken");
+      res.clearCookie("deviceToken");
+      res.status(HttpCodes.OK).json({success: true, message: "User logged out successfully"});
+      return;
+    } catch (error) {
+        console.error("Logout error:", error);
+        throw {message: "Internal server error", status: HttpCodes.INTERNAL_SERVER_ERROR}
+    }
+}

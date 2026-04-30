@@ -136,8 +136,178 @@ const swaggerOptions: swaggerJSDoc.Options = {
             },
           },
         },
+
+        LogoutResponse: {
+          type: "object",
+          properties: {
+            message: {
+              type: "string",
+              example: "User logged out successfully",
+            },
+            success: {
+              type: "boolean",
+              example: true,
+            },
+          },
+        },
       },
     },
+    paths: {
+      "/api/v1/user/signup": {
+        post: {
+          summary: "Register a new user",
+          tags: ["User"],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/SignupRequest" }
+              }
+            }
+          },
+          responses: {
+            "201": {
+              description: "User created successfully",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/SignupResponse" }
+                }
+              }
+            },
+            "400": {
+              description: "Validation error or email already exists",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            },
+            "500": {
+              description: "Internal server error",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/user/login": {
+        post: {
+          summary: "Login a user",
+          tags: ["User"],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/LoginRequest" }
+              }
+            }
+          },
+          responses: {
+            "201": {
+              description: "User logged in successfully. Access token returned and cookies set.",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/LoginResponse" }
+                }
+              }
+            },
+            "400": {
+              description: "Validation error, email not found, or invalid password",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            },
+            "500": {
+              description: "Internal server error",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/user/logout": {
+        post: {
+          summary: "Logout a user",
+          tags: ["User"],
+          security: [{ bearerAuth: [] }],
+          responses: {
+            "200": {
+              description: "User logged out successfully and cookies cleared",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/LogoutResponse" }
+                }
+              }
+            },
+            "400": {
+              description: "Bad Request - Missing tokens",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            },
+            "401": {
+              description: "Unauthorized - Invalid or missing token",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            },
+            "500": {
+              description: "Internal server error",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/user/list/users": {
+        get: {
+          summary: "List all users",
+          tags: ["User"],
+          security: [{ bearerAuth: [] }],
+          responses: {
+            "200": {
+              description: "List of users successfully retrieved",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/UserListResponse" }
+                }
+              }
+            },
+            "401": {
+              description: "Unauthorized - Invalid or missing token",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            },
+            "500": {
+              description: "Internal server error",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ErrorResponse" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   },
   apis: ["./src/routes/*.ts"],
 };
