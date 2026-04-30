@@ -107,12 +107,6 @@ const router = Router();
  *   post:
  *     summary: Logout a user
  *     tags: [User]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/LogoutRequest'
  *     responses:
  *       200:
  *         description: User logged out successfully and cookies are cleared from the browser

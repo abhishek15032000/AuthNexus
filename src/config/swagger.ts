@@ -136,7 +136,6 @@ const swaggerOptions: swaggerJSDoc.Options = {
             },
           },
         },
-
         LogoutResponse: {
           type: "object",
           properties: {
